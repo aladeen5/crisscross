@@ -1,0 +1,71 @@
+{% extends 'website/base.html' %}
+
+{% block content %}
+
+<div class="row">
+    <div class="col-md-12">
+        <h2>Payment History</h2>
+
+        {% if payments %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Date</th>
+                            <th>Amount (USD)</th>
+                            <th>Amount (KES)</th>
+                            <th>Recipient</th>
+                            <th>M-PESA Number</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments %}
+                            <tr>
+                                <td>{{ payment.created_at|date:"M d, Y H:i" }}</td>
+                                <td>${{ payment.amount_usd }}</td>
+                                <td>
+                                    {% if payment.amount_kes %}
+                                        KES {{ payment.amount_kes }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>{{ payment.recipient_name }}</td>
+                                <td>{{ payment.recipient_phone }}</td>
+                                <td>
+                                    {% if payment.status == 'COMPLETED' %}
+                                        <span class="badge bg-success">Completed</span>
+                                    {% elif payment.status == 'FAILED' %}
+                                        <span class="badge bg-danger">Failed</span>
+                                    {% elif payment.status == 'INITIATED' %}
+                                        <span class="badge bg-info">Initiated</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">{{ payment.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'payment_detail' payment.id %}" class="btn btn-sm btn-primary">View Details</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-secondary">
+                <h4>No Payments Yet</h4>
+                <p>You haven't made any payments. Ready to get started?</p>
+                <a href="{% url 'initiate_payment' %}" class="btn btn-primary">Send Your First Payment</a>
+            </div>
+        {% endif %}
+
+        <div class="mt-3">
+            <a href="{% url 'home' %}" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+

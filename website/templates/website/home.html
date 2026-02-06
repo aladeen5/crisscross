@@ -1,0 +1,203 @@
+{% extends 'website/base.html' %}
+
+{% block content %}
+
+{% if user.is_authenticated %}
+    <!-- User Dashboard -->
+    <div class="row">
+        <div class="col-md-12">
+            <h2>Welcome Back, {{ user.username }}!</h2>
+
+            <!-- KYC Status Alert -->
+            {% if user_profile.kyc_status != 'VERIFIED' %}
+                <div class="alert alert-warning">
+                    <strong>⚠️ Action Required:</strong> Please complete your
+                    <a href="{% url 'kyc_verification' %}" class="alert-link">KYC verification</a>
+                    to start making payments.
+                </div>
+            {% endif %}
+
+            <!-- Profile Setup Alert -->
+            {% if not user_profile.primary_mpesa_number %}
+                <div class="alert alert-info">
+                    <strong>ℹ️ Setup Required:</strong> Please
+                    <a href="{% url 'profile_setup' %}" class="alert-link">complete your profile</a>
+                    with your M-PESA details.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <!-- Withdrawal Limits Card -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5>Withdrawal Limits</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Daily:</strong> {{ limit_info.remaining.daily }}/3 remaining</p>
+                    <p><strong>Weekly:</strong> {{ limit_info.remaining.weekly }}/5 remaining</p>
+                    <p><strong>Monthly:</strong> {{ limit_info.remaining.monthly }}/10 remaining</p>
+
+                    {% if limit_info.can_withdraw %}
+                        <a href="{% url 'initiate_payment' %}" class="btn btn-warning w-100">
+                            💸 Send Money Now
+                        </a>
+                            <br/><br/>
+                        <a>
+                            <span href="#url" class="btn btn-success w-100">💸 Withdraw to M-PESA</span>
+                        </a>
+                    {% else %}
+                        <button class="btn btn-secondary w-100" disabled>
+                            Limit Reached
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Account Status Card -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5>Account Status</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>KYC Status:</strong>
+                        {% if user_profile.kyc_status == 'VERIFIED' %}
+                            <span class="badge bg-success">✓ Verified</span>
+                        {% elif user_profile.kyc_status == 'PENDING' %}
+                            <span class="badge bg-warning">⏳ Pending</span>
+                        {% else %}
+                            <span class="badge bg-danger">✗ Not Verified</span>
+                        {% endif %}
+                    </p>
+                    <p><strong>M-PESA:</strong>
+                        {% if user_profile.primary_mpesa_number %}
+                            {{ user_profile.primary_mpesa_number }}
+                        {% else %}
+                            <span class="text-muted">Not set</span>
+                        {% endif %}
+                        <ul>
+                            USD balance<br/>
+                            KES balance
+                        </ul>
+                    </p>
+                    <a href="{% url 'profile_setup' %}" class="btn btn-outline-info w-100">
+                        Edit Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats Card -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5>Quick Stats</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Total Payments:</strong> {{ recent_payments|length }}</p>
+                    <p><strong>Amount Range:</strong> $10 - $500</p>
+                    <p><strong>Fees:</strong> 1.5% + 0.6% FX</p>
+                    <a href="{% url 'payment_history' %}" class="btn btn-outline-success w-100">
+                        View All Transactions
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Payments -->
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <h3>Recent Payments</h3>
+            {% if recent_payments %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Amount (USD)</th>
+                                <th>Amount (KES)</th>
+                                <th>Recipient</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in recent_payments %}
+                                <tr>
+                                    <td>{{ payment.created_at|date:"M d, Y H:i" }}</td>
+                                    <td>${{ payment.amount_usd }}</td>
+                                    <td>
+                                        {% if payment.amount_kes %}
+                                            KES {{ payment.amount_kes }}
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ payment.recipient_name }}</td>
+                                    <td>
+                                        {% if payment.status == 'COMPLETED' %}
+                                            <span class="badge bg-success">Completed</span>
+                                        {% elif payment.status == 'FAILED' %}
+                                            <span class="badge bg-danger">Failed</span>
+                                        {% elif payment.status == 'INITIATED' %}
+                                            <span class="badge bg-info">Initiated</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">Processing</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'payment_detail' payment.id %}" class="btn btn-sm btn-primary">View</a>
+                                        {% if payment.status == 'INITIATED' or payment.status == 'PAYOUT_PENDING' %}
+                                            <a href="{% url 'simulate_payment' payment.id %}" class="btn btn-sm btn-success">Test</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="alert alert-secondary">
+                    No payments yet. <a href="{% url 'initiate_payment' %}">Send your first payment</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+{% else %}
+    <!-- Login Form for Non-Authenticated Users -->
+    <div class="row justify-content-center mt-5">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h3>Login to PaymentHub</h3>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{% url 'home' %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username</label>
+                            <input type="text" class="form-control" name="username" id="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" class="form-control" name="password" id="password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Login</button>
+                    </form>
+                    <div class="text-center mt-3">
+                        <p>Don't have an account? <a href="{% url 'register' %}">Register here</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}
+

@@ -1,0 +1,106 @@
+{% extends 'website/base.html' %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h3>💸 Send Money to Kenya</h3>
+            </div>
+            <div class="card-body">
+
+                <!-- Withdrawal Limits Info -->
+                <div class="alert alert-info">
+                    <h5>Your Remaining Withdrawals:</h5>
+                    <ul>
+                        <li><strong>Daily:</strong> {{ limit_info.remaining.daily }} of 3</li>
+                        <li><strong>Weekly:</strong> {{ limit_info.remaining.weekly }} of 5</li>
+                        <li><strong>Monthly:</strong> {{ limit_info.remaining.monthly }} of 10</li>
+                    </ul>
+                </div>
+
+                {% if can_withdraw %}
+                    <form method="POST">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <label for="amount_usd" class="form-label">Amount (USD) *</label>
+                            <input type="number"
+                                   class="form-control"
+                                   name="amount_usd"
+                                   id="amount_usd"
+                                   min="10"
+                                   max="500"
+                                   step="0.01"
+                                   placeholder="100.00"
+                                   required>
+                            <div class="form-text">Minimum: $10.00 | Maximum: $500.00</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="recipient_name" class="form-label">Recipient Name *</label>
+                            <input type="text"
+                                   class="form-control"
+                                   name="recipient_name"
+                                   id="recipient_name"
+                                   placeholder="John Doe"
+                                   required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="recipient_phone" class="form-label">Recipient M-PESA Number *</label>
+                            <input type="text"
+                                   class="form-control"
+                                   name="recipient_phone"
+                                   id="recipient_phone"
+                                   placeholder="+254712345678"
+                                   required>
+                            <div class="form-text">Enter M-PESA number with country code</div>
+                        </div>
+
+                        <!-- Fee Information -->
+                        <div class="card bg-light mb-3">
+                            <div class="card-body">
+                                <h5>Fee Structure</h5>
+                                <ul>
+                                    <li>Withdrawal Fee: 1.5%</li>
+                                    <li>FX Spread: 0.6%</li>
+                                    <li>Total Fee: 2.1% of amount</li>
+                                    <li>No deposit fee</li>
+                                    <li>No monthly fee</li>
+                                </ul>
+                                <p class="mb-0"><small>Example: Send $100 → Recipient gets ~KES 12,678 (after fees)</small></p>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success btn-lg w-100">
+                            Send Payment
+                        </button>
+                        <a href="{% url 'home' %}" class="btn btn-secondary w-100 mt-2">Cancel</a>
+                    </form>
+                {% else %}
+                    <div class="alert alert-danger">
+                        <h5>⚠️ Withdrawal Limit Reached</h5>
+                        <p>You've reached your withdrawal limits. Please wait for the next period:</p>
+                        <ul>
+                            {% if limit_info.remaining.daily == 0 %}
+                                <li>Daily limit resets: {{ limit_info.next_reset.daily|date:"M d, Y H:i" }}</li>
+                            {% endif %}
+                            {% if limit_info.remaining.weekly == 0 %}
+                                <li>Weekly limit resets: {{ limit_info.next_reset.weekly|date:"M d, Y H:i" }}</li>
+                            {% endif %}
+                            {% if limit_info.remaining.monthly == 0 %}
+                                <li>Monthly limit resets: {{ limit_info.next_reset.monthly|date:"M d, Y H:i" }}</li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    <a href="{% url 'home' %}" class="btn btn-secondary w-100">Back to Dashboard</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+

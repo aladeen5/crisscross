@@ -1,0 +1,75 @@
+{% extends 'website/base.html' %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h3>KYC Verification</h3>
+            </div>
+            <div class="card-body">
+
+                <div class="alert alert-info">
+                    <h5>Current Status:
+                        {% if profile.kyc_status == 'VERIFIED' %}
+                            <span class="badge bg-success">✓ Verified</span>
+                        {% elif profile.kyc_status == 'PENDING' %}
+                            <span class="badge bg-warning">⏳ Pending Review</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Not Started</span>
+                        {% endif %}
+                    </h5>
+                </div>
+
+                {% if profile.kyc_status == 'VERIFIED' %}
+                    <div class="alert alert-success">
+                        <h4>✓ Your account is verified!</h4>
+                        <p>You can now make payments up to $500 per transaction.</p>
+                    </div>
+                    <a href="{% url 'home' %}" class="btn btn-primary">Back to Dashboard</a>
+
+                {% elif profile.kyc_status == 'PENDING' %}
+                    <div class="alert alert-warning">
+                        <h4>⏳ Verification in Progress</h4>
+                        <p>Your documents are being reviewed. This usually takes 24-48 hours.</p>
+                        <p>We'll notify you once your account is verified.</p>
+                    </div>
+                    <a href="{% url 'home' %}" class="btn btn-secondary">Back to Dashboard</a>
+
+                {% else %}
+                    <h4>Complete KYC Verification</h4>
+                    <p>To comply with regulations and ensure secure transactions, we need to verify your identity.</p>
+
+                    <div class="card bg-light mt-3 mb-3">
+                        <div class="card-body">
+                            <h5>What you'll need:</h5>
+                            <ul>
+                                <li>Government-issued ID (Passport, National ID, or Driver's License)</li>
+                                <li>Proof of address (Utility bill or Bank statement)</li>
+                                <li>Clear selfie photo</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <strong>Integration Coming Soon</strong>
+                        <p>Sumsub KYC integration will be added here. For now, this is a placeholder.</p>
+                    </div>
+
+                    <!-- Placeholder for Sumsub SDK -->
+                    <div id="sumsub-websdk-container"></div>
+
+                    <div class="text-center mt-4">
+                        <button class="btn btn-primary btn-lg" disabled>
+                            Start Verification (Coming Soon)
+                        </button>
+                        <a href="{% url 'home' %}" class="btn btn-secondary">Back to Dashboard</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

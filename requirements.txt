@@ -1,0 +1,4 @@
+Django~=5.2.8
+mysql-connector-python~=9.5.0
+djangorestframework~=3.16.1
+requests~=2.32.5

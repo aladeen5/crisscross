@@ -1,0 +1,149 @@
+{% extends 'website/base.html' %}
+
+{% block content %}
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h3>Payment Details</h3>
+            </div>
+            <div class="card-body">
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>Payment Information</h5>
+                        <table class="table">
+                            <tr>
+                                <th>Payment ID:</th>
+                                <td><code>{{ payment.id }}</code></td>
+                            </tr>
+                            <tr>
+                                <th>Status:</th>
+                                <td>
+                                    {% if payment.status == 'COMPLETED' %}
+                                        <span class="badge bg-success">✓ Completed</span>
+                                    {% elif payment.status == 'FAILED' %}
+                                        <span class="badge bg-danger">✗ Failed</span>
+                                    {% elif payment.status == 'INITIATED' %}
+                                        <span class="badge bg-info">⏳ Initiated</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">⚙️ {{ payment.status }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Amount (USD):</th>
+                                <td>${{ payment.amount_usd }}</td>
+                            </tr>
+                            <tr>
+                                <th>Amount (KES):</th>
+                                <td>
+                                    {% if payment.amount_kes %}
+                                        KES {{ payment.amount_kes }}
+                                    {% else %}
+                                        <span class="text-muted">Pending conversion</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>FX Rate:</th>
+                                <td>
+                                    {% if payment.fx_rate %}
+                                        1 USD = {{ payment.fx_rate }} KES
+                                    {% else %}
+                                        <span class="text-muted">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="col-md-6">
+                        <h5>Recipient Information</h5>
+                        <table class="table">
+                            <tr>
+                                <th>Name:</th>
+                                <td>{{ payment.recipient_name }}</td>
+                            </tr>
+                            <tr>
+                                <th>M-PESA Number:</th>
+                                <td>{{ payment.recipient_phone }}</td>
+                            </tr>
+                        </table>
+
+                        <h5>Timeline</h5>
+                        <table class="table">
+                            <tr>
+                                <th>Created:</th>
+                                <td>{{ payment.created_at|date:"M d, Y H:i" }}</td>
+                            </tr>
+                            {% if payment.usdc_received_at %}
+                            <tr>
+                                <th>USDC Received:</th>
+                                <td>{{ payment.usdc_received_at|date:"M d, Y H:i" }}</td>
+                            </tr>
+                            {% endif %}
+                            {% if payment.completed_at %}
+                            <tr>
+                                <th>Completed:</th>
+                                <td>{{ payment.completed_at|date:"M d, Y H:i" }}</td>
+                            </tr>
+                            {% endif %}
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Fee Breakdown -->
+                {% if summary.fees %}
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <h5>Fee Breakdown</h5>
+                        <table class="table table-bordered">
+                            <tr>
+                                <th>Withdrawal Fee (1.5%):</th>
+                                <td>${{ summary.fees.withdrawal_fee_usd }}</td>
+                            </tr>
+                            <tr>
+                                <th>FX Spread (0.6%):</th>
+                                <td>${{ summary.fees.fx_spread_usd }}</td>
+                            </tr>
+                            <tr class="table-active">
+                                <th>Total Fees:</th>
+                                <td><strong>${{ summary.fees.total_fees_usd }}</strong></td>
+                            </tr>
+                            <tr class="table-success">
+                                <th>Net Amount (USD):</th>
+                                <td><strong>${{ summary.fees.net_amount_usd }}</strong></td>
+                            </tr>
+                            <tr class="table-success">
+                                <th>Recipient Receives (KES):</th>
+                                <td><strong>KES {{ summary.fees.net_amount_kes }}</strong></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Status Message -->
+                <div class="alert alert-info mt-3">
+                    {{ payment.status_message }}
+                </div>
+
+                <!-- Actions -->
+                <div class="mt-3">
+                    {% if payment.status == 'INITIATED' or payment.status == 'PAYOUT_PENDING' %}
+                        <a href="{% url 'simulate_payment' payment.id %}" class="btn btn-success">
+                             Simulate Next Step (Testing)
+                        </a>
+                    {% endif %}
+                    <a href="{% url 'payment_history' %}" class="btn btn-secondary">View All Payments</a>
+                    <a href="{% url 'home' %}" class="btn btn-secondary">Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+

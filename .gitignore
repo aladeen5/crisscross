@@ -1,0 +1,11 @@
+
+# Environment variables - NEVER COMMIT!
+.env
+.env.local
+.env.*.local
+*.env
+
+# Secrets
+secrets.json
+*.pem
+*.key
